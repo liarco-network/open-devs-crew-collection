@@ -5,9 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>404: This page could not be found.</title>
     <style>
-      body { margin:0; display:grid; place-items:center; min-height:100vh; font:14px system-ui }
-      strong { font-size:24px; font-weight:500; padding-right:20px; margin-right:20px; border-right:1px solid #aaa }
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", "Fira Sans", Avenir, "Helvetica Neue", "Lucida Grande", sans-serif;
+        line-height: 24px;
+        color: black;
+        background: white;
+      }
+      h1, h2 { display: inline-block; margin: 0; }
+      h1 {
+        margin-right: 20px;
+        padding: 10px 23px 10px 0;
+        border-right: 1px solid rgb(0 0 0 / 30%);
+        font-size: 24px;
+        font-weight: 500;
+        vertical-align: top;
+      }
+      h2 { font-weight: normal; font-size: 14px; line-height: 49px; vertical-align: middle; }
+      @media (min-width: 1024px) { body { font-size: 20px; line-height: 35px; } }
+      @media (prefers-color-scheme: dark) {
+        body { color: white; background: black; }
+        h1 { border-color: rgb(255 255 255 / 30%); }
+      }
     </style>
   </head>
-  <body><main><strong>404</strong>This page could not be found. <a href="%BASE_URL%">Home</a></main></body>
+  <body><main><h1>404</h1><h2>This page could not be found.</h2></main></body>
 </html>

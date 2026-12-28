@@ -53,7 +53,7 @@ const Mint = () => {
           <img className={styles.logo} src={OdcLogo} alt="Open Devs Crew logo" />
 
           {isContractConnected ?
-            connection.isConnected && connection.chainId === 1 ?
+            connection.isConnected && connection.address && connection.connector && connection.chainId === 1 ?
               <>
                 <TokenProvider address={connection.address} key={connection.connector.uid + connection.address}>
                   <Connected />

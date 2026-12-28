@@ -42,6 +42,8 @@ function installWallet({ selectors, legacy = false }) {
           if (result !== undefined) return '0x' + BigInt(result).toString(16).padStart(64, '0');
           break;
         }
+        case 'wallet_sendTransaction':
+          throw Object.assign(new Error('Unsupported wallet method'), { code: -32601 });
         case 'eth_sendTransaction':
           state.sent.push(params[0]);
           return new Promise((resolve, reject) => {

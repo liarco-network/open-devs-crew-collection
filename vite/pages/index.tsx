@@ -205,8 +205,8 @@ const Home = () => {
 
             <img
               className={styles.character}
-              height={HeroCharacter.height}
-              width={HeroCharacter.width}
+              height={906}
+              width={871}
               src={HeroCharacter}
               alt="Hero character"
             />

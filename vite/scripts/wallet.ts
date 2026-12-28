@@ -11,6 +11,7 @@ export const config = createConfig({
   chains: [mainnet],
   connectors: [injected()],
   multiInjectedProviderDiscovery: true,
+  ...(typeof window === "undefined" ? { storage: null } : {}),
   transports: {
     [mainnet.id]: custom({
       request: async () => { throw new Error('Select an injected wallet first'); },

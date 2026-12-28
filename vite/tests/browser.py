@@ -28,10 +28,11 @@ def page_for(view, legacy=False):
                             service_workers='block', is_mobile=view=='mobile', has_touch=view=='mobile')
     page.set_default_timeout(9000)
     page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else r.abort())
+    page.route_web_socket('**/*', lambda ws: None)
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
     page.add_init_script(mock + '\ninstallWallet({selectors:' + selectors + ',legacy:' + json.dumps(legacy) + '});')
-    page.clock.set_fixed_time('2026-12-01T12:00:00Z')
+    page.clock.install(time='2026-12-01T12:00:00Z')
     return page
 
 def capture(page, name):
@@ -48,7 +49,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'))
     print('Chromium', browser.version)
     for view in viewports:
-        for route in ['/', '/special-mint-event', '/mint']:
+        for route in ['/', '/special-mint-event', '/mint', '/404']:
             page = page_for(view)
             assert page.goto(origin + route).status == 200
             expect(page.locator('main')).to_be_visible()

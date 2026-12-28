@@ -1,5 +1,6 @@
 .wallet {
   @apply text-center text-sm;
+  > button:only-of-type { min-height: max(40px, 1.5em); padding-block: 0; }
   button {
     @apply block w-full rounded-lg py-2 px-4 font-bold shadow;
     @apply bg-amber-500 text-slate-900 hover:bg-amber-400 disabled:opacity-60;

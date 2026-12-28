@@ -8,6 +8,8 @@
     "noEmit": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "customConditions": ["browser"],
+    "paths": { "react-collapsed": ["./node_modules/react-collapsed/dist/index.d.ts"] },
     "isolatedModules": true,
     "jsx": "react-jsx"
   },
