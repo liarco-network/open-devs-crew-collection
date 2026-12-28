@@ -1,0 +1,32 @@
+{
+  "name": "open-devs-crew-mint",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-collapsed": "3.8.0",
+    "react-dom": "18.3.1",
+    "use-debounce": "8.0.4",
+    "viem": "2.58.14",
+    "@wagmi/core": "3.6.10"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "18.3.33",
+    "@types/react-dom": "18.3.7",
+    "autoprefixer": "10.7.1",
+    "postcss": "8.5.35",
+    "sass": "1.109.0",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  }
+}
