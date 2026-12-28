@@ -75,8 +75,8 @@ Use [wagmi Core](https://wagmi.sh/core/api/createConfig) discovery for
 generic EIP-1193 injected fallback. Names are wallet-supplied labels, not
 proof of identity. MetaMask, Phantom EVM and Coinbase Wallet require a compatible
 injected provider. A Ledger device needs a compatible injected wallet managing
-its account. There is no direct hardware transport, QR relay, embedded Safe
-integration or proprietary wallet SDK. Mobile users need an injecting browser.
+its account. Direct USB and QR relays
+are outside this integration. Standalone mobile users need an injecting browser.
 
 The selected wallet handles reads and writes. The frontend checks Ethereum
 Mainnet, reads price, token balances, supply and batch size, and simulates
@@ -89,3 +89,31 @@ leaving the page or disconnecting. Receipt tracking is in memory.
 Keep the public ABI subset in `scripts/contract.ts` consistent with
 `../hardhat/contracts/extensions/NftToken.sol` and inherited ERC721A reads.
 Contract changes require separate review.
+
+## Safe multisig
+
+In [Safe Wallet](https://app.safe.global/) on Ethereum Mainnet, go to
+[Apps → Add Custom App](https://help.safe.global/articles/1436723729-add-a-custom-safe-app)
+and paste the full HTTPS URL ending in `/mint`. Use the domain root for hosting.
+Serve the public manifest, icon, redirects and headers with the site. Allow
+Safe to frame the mint page and avoid a conflicting X-Frame-Options header.
+
+The embedded page loads the [Safe Apps SDK](https://github.com/safe-global/safe-apps-sdk)
+and accepts replies only from its parent at `https://app.safe.global`.
+The SDK uses Safe Wallet for reads, proposals and status. Safe infrastructure
+must be available for this flow. The site operator needs no project ID,
+API key, RPC endpoint or server. Standalone wallets work independently.
+
+Verify the Safe address, amount and ETH value before proposing. Simulation
+checks the current mint call from the Safe address. Supply can change before
+execution. Collect signatures and execute in Safe. The Safe pays the mint
+price and receives the NFTs. The proposal hash tracks the queue entry.
+Only the Ethereum transaction hash links to Etherscan. A successful Safe
+status, receipt and matching ERC-721 mint transfers are required for confirmation.
+Tracking lasts while this page stays open. Check the Safe queue and history
+before trying again after a reload, account change or ambiguous result.
+
+After building, run `node tests/safe-browser.mjs` with Playwright for Node
+available via module resolution or `NODE_PATH`. Optionally set `CHROMIUM` to
+a local Chrome executable. The test intercepts the parent and app requests,
+uses synthetic wallets and runs without a server or a real Safe.

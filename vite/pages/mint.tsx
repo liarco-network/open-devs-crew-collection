@@ -1,3 +1,4 @@
+import type { SafeSession } from '../scripts/safe';
 import Wallet from '../components/Wallet';
 import TransactionStatus from '../components/TransactionStatusComponent/TransactionStatusComponent';
 import React, { useEffect, useState } from 'react';
@@ -23,7 +24,37 @@ function Connected() {
   </>;
 }
 
+function SafeMint() {
+  const [safe, setSafe] = useState<SafeSession>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    import('../scripts/safe').then(({ connectSafe }) => connectSafe()).then(
+      session => { if (active) setSafe(session); },
+      cause => {
+        if (active) setError(cause instanceof Error && cause.message.startsWith('Switch Safe')
+          ? cause.message : 'Could not connect. Reopen this app in Safe Wallet on Ethereum Mainnet.');
+      },
+    );
+    return () => { active = false; };
+  }, []);
+  if (!safe) return <section className={styles.infoBox}>
+    <p role={error ? 'alert' : 'status'}>{error || 'Connecting to Safe…'}</p>
+  </section>;
+  return <>
+    <section className={styles.infoBox}>
+      <h1>Safe · Ethereum Mainnet</h1>
+      <p>{safe.readOnly ? 'Read-only access. Connect a signer in Safe to propose a mint.' :
+        'Required confirmations: ' + safe.threshold + '. The Safe will pay for and receive the NFTs.'}</p>
+      <p>Check the Safe queue before proposing again if you leave this page.</p>
+    </section>
+    <TokenProvider address={safe.address} safe={safe}><Connected /></TokenProvider>
+  </>;
+}
+
 const Mint = () => {
+  const [embedded, setEmbedded] = useState(false);
+  useEffect(() => setEmbedded(window.parent !== window), []);
   const { connection } = useWallet();
   const MINT_START_TIMESTAMP = (new Date('October 28, 2022 17:00:00 UTC')).getTime() / 1000;
   const isMintTime = ((new Date()).getTime() / 1000) >= MINT_START_TIMESTAMP;
@@ -52,7 +83,7 @@ const Mint = () => {
         <div className={styles.mintingDapp}>
           <img className={styles.logo} src={OdcLogo} alt="Open Devs Crew logo" />
 
-          {isContractConnected ?
+          {isContractConnected && embedded ? <SafeMint /> : isContractConnected ?
             connection.isConnected && connection.address && connection.connector && connection.chainId === 1 ?
               <>
                 <TokenProvider address={connection.address} key={connection.connector.uid + connection.address}>

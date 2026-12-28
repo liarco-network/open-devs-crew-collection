@@ -6,7 +6,7 @@ import { custom } from 'viem';
 import { mainnet } from 'viem/chains';
 import { useEffect, useState } from 'react';
 
-// All contract calls use getConnectorClient. Never fall back to a public RPC.
+// Extension calls use getConnectorClient. Never fall back to a public RPC.
 export const config = createConfig({
   chains: [mainnet],
   connectors: [injected()],
@@ -31,7 +31,7 @@ export function useWallet() {
     const stopConnectors = watchConnectors(config, { onChange: setConnectors });
     setConnection(getConnection(config));
     setConnectors(getConnectors(config));
-    if (!restored) {
+    if (window.parent === window && !restored) {
       restored = true;
       void reconnect(config);
     }

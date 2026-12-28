@@ -2,3 +2,15 @@
   Cache-Control: public, max-age=31536000, immutable
 /ogimage.jpg
   Cache-Control: public, max-age=0, must-revalidate
+/mint
+  Content-Security-Policy: frame-ancestors https://app.safe.global
+/mint/manifest.json
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET
+  Access-Control-Allow-Headers: X-Requested-With, Content-Type, Authorization
+/manifest.json
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET
+  Access-Control-Allow-Headers: X-Requested-With, Content-Type, Authorization
+/safe-icon.png
+  Access-Control-Allow-Origin: *

@@ -6,6 +6,7 @@ import AnymalCosplays from '../../assets/animal-cosplays/anymal-cosplays.jpg';
 
 const MintWidget = () => {
   const {
+    safe,
     maxBatchSize,
     mintAmount,
     tokenPrice,
@@ -59,7 +60,7 @@ const MintWidget = () => {
           <button aria-label="Decrease quantity" disabled={busy || mintAmount === 1} className={styles.decrease} onClick={handleDecreaseMintAmountClick}>-</button>
           <span className={styles.mintAmount}>{mintAmount}</span>
           <button aria-label="Increase quantity" disabled={busy || mintAmount >= maxBatchSize || totalSupply + BigInt(mintAmount) >= maxSupply} className={styles.increase} onClick={handleIncreaseMintAmountClick}>+</button>
-          <button className={styles.primary} onClick={handleMintClick} disabled={!isReadyToMint}>Mint</button>
+          <button className={styles.primary} onClick={handleMintClick} disabled={!isReadyToMint}>{safe ? 'Propose mint' : 'Mint'}</button>
         </div>
       </div>
     </>

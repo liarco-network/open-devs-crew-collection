@@ -7,9 +7,11 @@ import { useDebounce } from 'use-debounce';
 import { collection } from './contract';
 import { quote } from './quantities';
 import { config, rejected } from './wallet';
+import type { SafeSession } from './safe';
 
-async function load(address: Address) {
-  const client = await getConnectorClient(config, { account: address, chainId: mainnet.id });
+async function load(address: Address, safe?: SafeSession) {
+  await safe?.verify();
+  const client = safe?.client ?? await getConnectorClient(config, { account: address, chainId: mainnet.id });
   const [tokenPrice, maxSupply, maxBatchSize, totalSupply, balanceOfUser, funds] = await Promise.all([
     readContract(client, { ...collection, functionName: 'TOKEN_PRICE' }),
     readContract(client, { ...collection, functionName: 'MAX_SUPPLY' }),
@@ -22,26 +24,48 @@ async function load(address: Address) {
 }
 
 export type Phase = 'idle' | 'checking' | 'signature' | 'submitted' | 'pending' |
-  'success' | 'reverted' | 'rejected' | 'failed' | 'unknown';
+  'success' | 'reverted' | 'rejected' | 'failed' | 'unknown' |
+  'proposing' | 'proposed' | 'confirmations' | 'executable' | 'cancelled' | 'unverified' | 'uncertain';
 
-function useMint(address: Address, stale: boolean, data: Awaited<ReturnType<typeof load>>, refresh: () => void) {
+function useMint(address: Address, stale: boolean, data: Awaited<ReturnType<typeof load>>, refresh: () => void, safe?: SafeSession) {
   const [mintAmount, setMintAmount] = useState(1);
   const [amount] = useDebounce(mintAmount, 200);
   const [phase, setPhase] = useState<Phase>('idle');
   const [hash, setHash] = useState<Hash>();
+  const [proposal, setProposal] = useState<Hash>();
+  const [count, setCount] = useState('');
   const locked = useRef(false);
   const { value, hasEnoughFunds, isSoldOut, valid } = quote(
     data.tokenPrice, mintAmount, data.maxBatchSize, data.totalSupply, data.maxSupply, data.funds,
   );
-  const busy = ['checking', 'signature', 'submitted', 'pending', 'unknown'].includes(phase);
-  const isReadyToMint = !stale && !busy && hasEnoughFunds && amount === mintAmount && valid;
+  const busy = ['checking', 'signature', 'submitted', 'pending', 'unknown', 'proposing',
+    'proposed', 'confirmations', 'executable', 'unverified', 'uncertain'].includes(phase);
+  const isReadyToMint = !safe?.readOnly && !stale && !busy && hasEnoughFunds && amount === mintAmount && valid;
 
   async function mint() {
     if (!isReadyToMint || locked.current) return;
     locked.current = true;
     setHash(undefined);
     setPhase('checking');
+    setProposal(undefined);
+    setCount('');
     try {
+      if (safe) {
+        const send = await safe.prepare(mintAmount, value);
+        setPhase('proposing');
+        try {
+          setProposal(await send());
+          setPhase('proposed');
+        } catch (error) {
+          if (rejected(error) || (error instanceof Error && /user rejected|transaction rejected/i.test(error.message))) {
+            setPhase('rejected');
+            locked.current = false;
+          } else {
+            setPhase('uncertain');
+          }
+        }
+        return;
+      }
       const client = await getConnectorClient(config, { account: address, chainId: mainnet.id });
       const { request } = await simulateContract(client, {
         ...collection, account: address, functionName: 'mint', args: [BigInt(mintAmount)], value,
@@ -59,7 +83,35 @@ function useMint(address: Address, stale: boolean, data: Awaited<ReturnType<type
   }
 
   useEffect(() => {
-    if (!hash) return;
+    if (!safe || !proposal) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll(session: SafeSession, id: Hash) {
+      try {
+        const result = await session.status(id, mintAmount);
+        if (!active) return;
+        setPhase(result.phase);
+        setCount(result.count ?? '');
+        setHash(result.hash);
+        if (result.phase === 'unverified') return;
+        if (['success', 'cancelled', 'reverted'].includes(result.phase)) {
+          setProposal(undefined);
+          locked.current = false;
+          refresh();
+          return;
+        }
+      } catch {
+        if (!active) return;
+        setPhase('unknown');
+      }
+      timer = setTimeout(() => poll(session, id), 6_000);
+    }
+    void poll(safe, proposal);
+    return () => { active = false; clearTimeout(timer); };
+  }, [safe, proposal, mintAmount, refresh]);
+
+  useEffect(() => {
+    if (safe || !hash) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     async function check(tx: Hash) {
@@ -78,10 +130,10 @@ function useMint(address: Address, stale: boolean, data: Awaited<ReturnType<type
     }
     void check(hash);
     return () => { active = false; clearTimeout(timer); };
-  }, [hash, address, refresh]);
+  }, [hash, address, refresh, safe]);
 
   return { ...data, address, mintAmount, setMintAmount, hasEnoughFunds, isReadyToMint,
-    mint, busy, phase, hash, isSoldOut, value };
+    mint, busy, phase, hash, safe, count, isSoldOut, value };
 }
 
 const TokenContext = createContext<ReturnType<typeof useMint> | null>(null);
@@ -91,18 +143,19 @@ export function useTokenContext() {
   return context;
 }
 
-function Loaded({ address, data, refresh, stale, children }: {
+function Loaded({ safe, address, data, refresh, stale, children }: {
+  safe?: SafeSession;
   address: Address;
   data: Awaited<ReturnType<typeof load>>;
   refresh: () => void;
   stale: boolean;
   children: ReactNode;
 }) {
-  const value = useMint(address, stale, data, refresh);
+  const value = useMint(address, stale, data, refresh, safe);
   return <TokenContext.Provider value={value}>{children}</TokenContext.Provider>;
 }
 
-export function TokenProvider({ address, children }: { address: Address; children: ReactNode }) {
+export function TokenProvider({ safe, address, children }: { safe?: SafeSession; address: Address; children: ReactNode }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof load>>>();
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -112,7 +165,7 @@ export function TokenProvider({ address, children }: { address: Address; childre
     let timer: ReturnType<typeof setTimeout>;
     async function update() {
       try {
-        const next = await load(address);
+        const next = await load(address, safe);
         if (active) { setData(next); setFailed(false); }
       } catch {
         if (active) setFailed(true);
@@ -122,11 +175,11 @@ export function TokenProvider({ address, children }: { address: Address; childre
     }
     void update();
     return () => { active = false; clearTimeout(timer); };
-  }, [address, revision]);
+  }, [address, revision, safe]);
 
   return <>
     {failed && <p role="alert">Could not refresh collection data. <button onClick={refresh}>Retry</button></p>}
-    {data ? <Loaded stale={failed} address={address} data={data} refresh={refresh}>{children}</Loaded> :
+    {data ? <Loaded safe={safe} stale={failed} address={address} data={data} refresh={refresh}>{children}</Loaded> :
       !failed && <p role="status">Loading collection…</p>}
   </>;
 }

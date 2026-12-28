@@ -54,7 +54,9 @@ export default function Wallet() {
       {!open && status}
       <dialog ref={dialog} aria-labelledby="wallet-title" onClose={() => { setOpen(false); setError(''); }}>
         <h2 id="wallet-title">Choose a wallet</h2>
-        <p>Use a browser extension or your wallet’s in-app browser. Verify the request in your wallet.</p>
+        <p>Use a <strong>browser extension</strong> or your wallet’s <strong>in-app browser</strong>. Verify the request in your wallet.</p>
+        <p><strong>Ledger</strong> users can select their hardware account in a compatible extension.</p>
+        <p>For <strong>multisig</strong>, add this page’s URL in Safe under Apps → Add Custom App.</p>
         {connectors.map(connector => (
           <button key={connector.uid} disabled={busy} onClick={() => choose(connector)}>
             {connector.id === 'injected' ? 'Browser wallet' : connector.name}

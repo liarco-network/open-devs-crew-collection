@@ -4,10 +4,14 @@ import assert from 'node:assert/strict';
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url)));
 
-test('no wallet relays or proprietary connectors in the resolved graph', () => {
+test('only the Safe Apps SDK and its gateway types are allowed alongside injected wallets', () => {
   for (const [key, item] of Object.entries(lock.packages)) {
     if (!key) continue;
-    assert.doesNotMatch(key, /walletconnect|rainbowkit|@reown|@coinbase|@metamask|@safe-global|@wagmi\/connectors/i);
+    if (key.includes('@safe-global/')) {
+      assert.ok(['node_modules/@safe-global/safe-apps-sdk',
+        'node_modules/@safe-global/safe-apps-sdk/node_modules/@safe-global/safe-gateway-typescript-sdk'].includes(key));
+    }
+    assert.doesNotMatch(key, /walletconnect|rainbowkit|@reown|@coinbase|@metamask|@wagmi\/connectors/i);
     assert.equal(new URL(item.resolved).origin, 'https://registry.npmjs.org');
     assert.match(item.integrity, /^sha512-/);
   }
