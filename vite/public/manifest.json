@@ -1,0 +1,6 @@
+{
+  "name": "Open Devs Crew Mint",
+  "description": "Propose an Open Devs Crew NFT mint to your Safe on Ethereum Mainnet.",
+  "start_url": "/mint",
+  "icons": [{ "src": "/safe-icon.png", "sizes": "128x128", "type": "image/png" }]
+}

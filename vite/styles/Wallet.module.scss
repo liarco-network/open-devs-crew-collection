@@ -1,0 +1,21 @@
+.wallet {
+  @apply text-center text-sm;
+  > button:only-of-type { min-height: max(40px, 1.5em); padding-block: 0; }
+  button {
+    @apply block w-full rounded-lg py-2 px-4 font-bold shadow;
+    @apply bg-amber-500 text-slate-900 hover:bg-amber-400 disabled:opacity-60;
+    overflow-wrap: anywhere;
+    &:focus-visible { outline: 3px solid #075985; outline-offset: 2px; }
+    & + button { @apply mt-3; }
+  }
+  p { @apply my-3; }
+  dialog {
+    @apply m-auto p-6 rounded-lg bg-white text-slate-800 shadow-lg;
+    width: min(24rem, 90vw);
+    max-height: 90dvh;
+    overflow-y: auto;
+    &::backdrop { background: rgb(15 23 42 / 65%); }
+    h2 { @apply text-xl; }
+    .close { @apply bg-slate-100 hover:bg-slate-200; }
+  }
+}
