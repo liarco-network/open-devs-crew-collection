@@ -1,4 +1,4 @@
-import type { SafeSession } from '../scripts/safe';
+import type { SafeHistory, SafeSession } from '../scripts/safe';
 import Wallet from '../components/Wallet';
 import TransactionStatus from '../components/TransactionStatusComponent/TransactionStatusComponent';
 import React, { useEffect, useState } from 'react';
@@ -29,14 +29,27 @@ function SafeMint() {
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    import('../scripts/safe').then(({ connectSafe }) => connectSafe()).then(
-      session => { if (active) setSafe(session); },
-      cause => {
-        if (active) setError(cause instanceof Error && cause.message.startsWith('Switch Safe')
-          ? cause.message : 'Could not connect. Reopen this app in Safe Wallet on Ethereum Mainnet.');
-      },
-    );
-    return () => { active = false; };
+    let timer: ReturnType<typeof setTimeout>;
+    const history: SafeHistory = new Map();
+    async function sync() {
+      try {
+        const { connectSafe } = await import('../scripts/safe');
+        if (!active) return;
+        const next = await connectSafe(history);
+        if (!active) return;
+        setSafe(previous => previous?.address === next.address && previous.readOnly === next.readOnly &&
+          previous.threshold === next.threshold ? previous : next);
+        setError('');
+      } catch (cause) {
+        if (!active) return;
+        setSafe(undefined);
+        setError(cause instanceof Error && cause.message.startsWith('Switch Safe')
+          ? cause.message : 'Could not connect. Retrying in Safe Wallet…');
+      }
+      timer = setTimeout(sync, 6_000);
+    }
+    void sync();
+    return () => { active = false; clearTimeout(timer); };
   }, []);
   if (!safe) return <section className={styles.infoBox}>
     <p role={error ? 'alert' : 'status'}>{error || 'Connecting to Safe…'}</p>
@@ -48,7 +61,7 @@ function SafeMint() {
         'Required confirmations: ' + safe.threshold + '. The Safe will pay for and receive the NFTs.'}</p>
       <p>Check the Safe queue before proposing again if you leave this page.</p>
     </section>
-    <TokenProvider address={safe.address} safe={safe}><Connected /></TokenProvider>
+    <TokenProvider key={safe.address} address={safe.address} safe={safe}><Connected /></TokenProvider>
   </>;
 }
 

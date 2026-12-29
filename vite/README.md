@@ -85,6 +85,15 @@ asking the wallet to send. The displayed price excludes gas. Only a successful
 receipt confirms the mint. A submitted hash is not a receipt. Check Etherscan
 before retrying when status is uncertain, especially after switching accounts,
 leaving the page or disconnecting. Receipt tracking is in memory.
+For browser wallets, a gas repricing follows the replacement receipt. A cancellation
+or different operation ends mint tracking. The page remembers the nonce observed
+for the original hash and can look up a replacement by sender and nonce, or
+scan new blocks if the provider lacks that method. If the original transaction
+was never visible, the pending nonce is only a hint. The original receipt
+takes priority throughout the three-minute check, including the independent
+read in the last five seconds. If only a possible replacement remains at the
+deadline, verify it in the wallet. Check again only retries tracking and
+never sends another mint.
 
 Keep the public ABI subset in `scripts/contract.ts` consistent with
 `../hardhat/contracts/extensions/NftToken.sol` and inherited ERC721A reads.
@@ -110,10 +119,12 @@ execution. Collect signatures and execute in Safe. The Safe pays the mint
 price and receives the NFTs. The proposal hash tracks the queue entry.
 Only the Ethereum transaction hash links to Etherscan. A successful Safe
 status, receipt and matching ERC-721 mint transfers are required for confirmation.
-Tracking lasts while this page stays open. Check the Safe queue and history
+While the iframe stays open, switching Safes pauses tracking for the previous
+address. Returning to that Safe resumes the proposal with its original quantity.
+The app refreshes the network, signer permissions and threshold every six seconds. Check the Safe queue and history
 before trying again after a reload, account change or ambiguous result.
 
-After building, run `node tests/safe-browser.mjs` with Playwright for Node
-available via module resolution or `NODE_PATH`. Optionally set `CHROMIUM` to
-a local Chrome executable. The test intercepts the parent and app requests,
-uses synthetic wallets and runs without a server or a real Safe.
+After building, run `npm run test:browser` with `CHROMIUM` set to the path of a
+local Chrome or Chromium executable. CI uses the runner’s Chrome installation.
+The tests intercept the parent and app requests and use synthetic wallets.
+They run without a server or a real Safe.

@@ -23,3 +23,6 @@ jobs:
           cache: npm
           cache-dependency-path: vite/package-lock.json
       - run: npm run build
+      - name: Test Safe and browser wallets with simulated providers
+        working-directory: vite
+        run: CHROMIUM="$(command -v google-chrome)" npm run test:browser

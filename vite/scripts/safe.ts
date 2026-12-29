@@ -19,15 +19,19 @@ async function read<T>(request: Promise<T>) {
   return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function connectSafe() {
+// The iframe can stay mounted while the user changes Safe or signer.
+export type Proposal = { amount: number; response: Promise<{ id: Hash } | { error: unknown }> };
+export type SafeHistory = Map<string, Proposal>;
+
+export async function connectSafe(history: SafeHistory) {
   const info = await read(sdk.safe.getInfo());
-  if (info.chainId !== mainnet.id) throw new Error('Switch Safe to Ethereum Mainnet and reopen this app.');
+  if (info.chainId !== mainnet.id) throw new Error('Switch Safe to Ethereum Mainnet.');
   const address = getAddress(info.safeAddress);
 
   async function verify() {
     const current = await read(sdk.safe.getInfo());
     if (current.chainId !== mainnet.id || getAddress(current.safeAddress) !== address ||
-        current.isReadOnly !== info.isReadOnly) throw new Error('Safe changed');
+        current.isReadOnly !== info.isReadOnly || current.threshold !== info.threshold) throw new Error('Safe changed');
   }
 
   const client = createClient({
@@ -87,7 +91,7 @@ export async function connectSafe() {
     return { phase: 'success', hash } as const;
   }
 
-  return { address, client, verify, prepare, status, readOnly: info.isReadOnly, threshold: info.threshold };
+  return { address, client, verify, prepare, status, history, readOnly: info.isReadOnly, threshold: info.threshold };
 }
 
 export type SafeSession = Awaited<ReturnType<typeof connectSafe>>;

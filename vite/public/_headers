@@ -14,3 +14,5 @@
   Access-Control-Allow-Headers: X-Requested-With, Content-Type, Authorization
 /safe-icon.png
   Access-Control-Allow-Origin: *
+/mint/safe-icon.png
+  Access-Control-Allow-Origin: *

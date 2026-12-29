@@ -2,11 +2,23 @@
 function installWallet({ selectors, legacy = false }) {
   const account = '0x' + '1'.repeat(40);
   const hash = '0x' + 'a'.repeat(64);
+  const replacementHash = '0x' + 'd'.repeat(64);
   const blockHash = '0x' + 'b'.repeat(64);
   const state = window.mock = {
-    chain: '0x1', approved: false, outcome: 'pending', sent: [], errors: [],
+    block: 32, chain: '0x1', approved: false, outcome: 'pending', sent: [], errors: [],
     funds: '0xde0b6b3a7640000', supply: 427, price: '10000000000000000',
   };
+  function original() {
+    const { to, data, value } = state.sent[0];
+    return { hash, from: account, to, input: data, value, nonce: state.dropped === 'unseen' ? '0x1' : '0x7',
+      blockNumber: null, type: '0x2' };
+  }
+  function replacement(blockNumber) {
+    const tx = { ...original(), hash: replacementHash, blockNumber, blockHash };
+    if (state.replacement === 'cancelled') Object.assign(tx, { to: account, input: '0x', value: '0x0' });
+    if (state.replacement === 'replaced') tx.input = '0x1234';
+    return tx;
+  }
   const events = new Map();
   const provider = {
     on(name, handler) {
@@ -21,7 +33,22 @@ function installWallet({ selectors, legacy = false }) {
         case 'eth_accounts': return state.approved ? [account] : [];
         case 'eth_chainId': return state.chain;
         case 'net_version': return String(Number(state.chain));
-        case 'eth_blockNumber': return '0x20';
+        case 'eth_blockNumber': return '0x' + (state.block++).toString(16);
+        case 'eth_getTransactionCount': return '0x1';
+        case 'eth_getTransactionByHash':
+          state.lookups = (state.lookups ?? 0) + 1;
+          if (state.dropped && (state.dropped === 'unseen' || state.lookups > 1)) return null;
+          return original();
+        case 'eth_getTransactionBySenderAndNonce':
+          state.lookup = params;
+          if (state.dropped === 'late') return null;
+          if (state.dropped === 'block') throw Object.assign(new Error('Unsupported method'), { code: -32601 });
+          return replacement('0x20');
+        case 'eth_getBlockByNumber': {
+          const tx = replacement(params[0]);
+          state.scanned = true;
+          return { number: params[0], hash: blockHash, transactions: state.replacement ? [tx] : [] };
+        }
         case 'eth_getBalance': return state.funds;
         case 'wallet_requestPermissions':
         case 'eth_requestAccounts':
@@ -54,9 +81,21 @@ function installWallet({ selectors, legacy = false }) {
         case 'eth_getTransactionReceipt':
           if (!state.received) await new Promise(resolve => { state.poll = resolve; });
           state.received = true;
-          if (state.outcome === 'pending') return null;
+          state.receiptQueries = (state.receiptQueries ?? 0) + 1;
+          if (state.heldReceipts) {
+            if (state.holdAfterLookup && !state.lookup) return null;
+            (state.heldHashes ??= []).push(params[0]);
+            if (state.skipFirst && state.receiptQueries === 1) return null;
+            const result = await new Promise(resolve => state.heldReceipts.push(resolve));
+            if (result === 'pending') return null;
+            state.outcome = result;
+          }
+          if (state.receiptMode === 'error') throw Object.assign(new Error('RPC unavailable'), { code: -32000 });
+          if (state.receiptMode === 'hang') await new Promise(resolve => state.resume = resolve);
+          if (state.outcome === 'pending' || (state.replacement && params[0] !== replacementHash)) return null;
+          if (params[0] === replacementHash) state.candidateReturned = true;
           return {
-            transactionHash: hash, transactionIndex: '0x0', blockHash, blockNumber: '0x20',
+            transactionHash: params[0], transactionIndex: '0x0', blockHash, blockNumber: '0x20',
             from: account, to: state.sent[0].to, gasUsed: '0x5208', cumulativeGasUsed: '0x5208',
             effectiveGasPrice: '0x1', logs: [], logsBloom: '0x' + '0'.repeat(512),
             status: state.outcome === 'success' ? '0x1' : '0x0', type: '0x2', contractAddress: null,
