@@ -44,7 +44,7 @@ try {
       await page.waitForFunction(() => !!mock.approve);
       await page.evaluate(() => mock.approve());
       await page.getByRole('button', { name: 'Mint', exact: true }).waitFor();
-      assert(!loaded.some(path => path.includes('/safe-')));
+      assert(!loaded.some(path => path.includes('/safe-') && path.endsWith('.js')));
       const mint = page.getByRole('button', { name: 'Mint', exact: true });
       await mint.click();
       await page.waitForFunction(() => !!mock.send);

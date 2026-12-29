@@ -26,12 +26,13 @@ export function useWallet() {
   const [connection, setConnection] = useState(() => getConnection(config));
   const [connectors, setConnectors] = useState(() => getConnectors(config));
   useEffect(() => {
+    if (window.parent !== window) return;
     setMounted(true);
     const stopConnection = watchConnection(config, { onChange: setConnection });
     const stopConnectors = watchConnectors(config, { onChange: setConnectors });
     setConnection(getConnection(config));
     setConnectors(getConnectors(config));
-    if (window.parent === window && !restored) {
+    if (!restored) {
       restored = true;
       void reconnect(config);
     }

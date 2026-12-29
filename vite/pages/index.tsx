@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import useCollapse from 'react-collapsed';
 import styles from '../styles/Home.module.scss';
 import OdcLogo from '../assets/logo.png';
@@ -31,11 +31,7 @@ import DownArrow from '../assets/down-arrow.svg';
 
 const Home = () => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [canClick, setCanClick] = useState<boolean>(true);
   const [githubButtonInView, setGithubButtonInView] = useState(false);
-  const MINT_START_TIMESTAMP = (new Date('October 28, 2022 17:00:00 UTC')).getTime() / 1000;
-  const isMintTime = ((new Date()).getTime() / 1000) >= MINT_START_TIMESTAMP;
-  const [ isMintOpen, setIsMintOpen ] = useState(isMintTime);
 
   // Collapsible elements
   const {
@@ -67,55 +63,29 @@ const Home = () => {
     setGithubButtonInView(false);
   };
 
-  const handleResize = () => {
-    if (window.innerWidth < 768) {
-      setCanClick(true);
-
-      return;
-    }
-
-    if (menuOpen) {
-      setMenuOpen(false);
-    }
-
-    setCanClick(false);
-  };
-
-  const handleMobileNavClick = () => {
-    if (canClick) {
-      setMenuOpen(!menuOpen);
-    }
-  };
-
   const scrollToTop = () => {
     window.scrollTo(0, 0);
   };
 
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "auto";
+    if (!menuOpen) return;
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const close = () => setMenuOpen(false);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    desktop.addEventListener('change', close);
+    return () => {
+      desktop.removeEventListener('change', close);
+      document.body.style.overflow = previous;
+    };
   }, [menuOpen]);
 
   useEffect(() => {
     window.addEventListener('scroll', handleGithubScroll);
-    window.addEventListener('resize', handleResize);
-
-    const mintWaitInterval = setInterval(() => {
-      if ( !isMintTime ) {
-        return;
-      }
-
-      setIsMintOpen(true);
-
-      clearInterval(mintWaitInterval);
-    }, 1000);
-
-    handleResize();
     handleGithubScroll();
 
     return () => {
       window.removeEventListener('scroll', handleGithubScroll);
-      window.removeEventListener('resize', handleResize);
-      clearInterval(mintWaitInterval);
     }
   }, []);
 
@@ -132,7 +102,7 @@ const Home = () => {
         </a>
 
        <nav className={styles.navigation}>
-          <button onClick={handleMobileNavClick} className={menuOpen ? styles.buttonOpen : styles.buttonClosed}>
+          <button aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)} className={menuOpen ? styles.buttonOpen : styles.buttonClosed}>
             <span></span>
           </button>
 
@@ -215,7 +185,6 @@ const Home = () => {
 
         <section id="mint" className={styles.mint}>
           <div className="wrapper">
-          {isMintOpen ? <>
             <h2>Mint is live!</h2>
 
             <p>If you have any questions or you need <strong>support during the mint</strong>, please feel free to join our <a href="https://discord.com/channels/889036571385409556" rel="noreferrer" target="_blank">Discord channel</a> on the <a href="https://discord.gg/TPmGaMXdHw" rel="noreferrer" target="_blank">HashLips server</a>.</p>
@@ -223,12 +192,6 @@ const Home = () => {
             <a href={import.meta.env.BASE_URL + "mint"} className={styles.btn}>Mint now!</a>
 
             <p>Or take a look at the <a href="https://crew.opendevs.io/" target="_blank" rel="noreferrer">already minted tokens...</a></p>
-          </>
-          : <>
-            <h2>We are almost there!</h2>
-
-            <p>The mint will open on <strong>Friday Oct. 28th at 5:00pm UTC</strong>. If you have any questions, please feel free to join our <a href="https://discord.com/channels/889036571385409556" rel="noreferrer" target="_blank">Discord channel</a> on the <a href="https://discord.gg/TPmGaMXdHw" rel="noreferrer" target="_blank">HashLips server</a> or ask publicly on <a href="https://twitter.com/marco_lipparini" target="_blank" rel="noreferrer">Twitter</a>.</p>
-          </>}
           </div>
         </section>
 

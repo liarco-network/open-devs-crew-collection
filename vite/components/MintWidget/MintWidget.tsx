@@ -1,5 +1,4 @@
 import { formatEther } from 'viem';
-import React from 'react';
 import { useTokenContext } from '../../scripts/TokenContext';
 import styles from './MintWidget.module.scss';
 import AnymalCosplays from '../../assets/animal-cosplays/anymal-cosplays.jpg';

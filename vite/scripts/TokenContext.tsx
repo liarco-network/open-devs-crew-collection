@@ -9,7 +9,6 @@ import {
   type Address, type GetTransactionParameters, type Hash, type Hex,
 } from 'viem';
 import { mainnet } from 'viem/chains';
-import { useDebounce } from 'use-debounce';
 import { collection } from './contract';
 import { quote } from './quantities';
 import { config, rejected } from './wallet';
@@ -48,7 +47,6 @@ export type Phase = 'idle' | 'checking' | 'signature' | 'submitted' | 'pending' 
 function useMint(address: Address, stale: boolean, data: Awaited<ReturnType<typeof load>>, refresh: () => void, safe?: SafeSession) {
   const [proposal, setProposal] = useState<Proposal | undefined>(() => safe?.history.get(address));
   const [mintAmount, setMintAmount] = useState(proposal?.amount ?? 1);
-  const [amount] = useDebounce(mintAmount, 200);
   const [phase, setPhase] = useState<Phase>(proposal ? 'proposing' : 'idle');
   const [hash, setHash] = useState<Hash>();
   const tracking = useRef<MintTracking>();
@@ -61,7 +59,7 @@ function useMint(address: Address, stale: boolean, data: Awaited<ReturnType<type
   );
   const busy = ['checking', 'signature', 'submitted', 'pending', 'unknown', 'proposing',
     'proposed', 'confirmations', 'executable', 'possible', 'timeout', 'unverified', 'uncertain'].includes(phase);
-  const isReadyToMint = !safe?.readOnly && !stale && !busy && hasEnoughFunds && amount === mintAmount && valid;
+  const isReadyToMint = !safe?.readOnly && !stale && !busy && hasEnoughFunds && valid;
 
   async function mint() {
     if (!isReadyToMint || locked.current) return;

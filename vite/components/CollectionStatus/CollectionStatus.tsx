@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTokenContext } from '../../scripts/TokenContext';
 import styles from './CollectionStatus.module.scss';
 

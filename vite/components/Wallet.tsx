@@ -1,11 +1,10 @@
 import { connect, disconnect, switchChain, type Connector } from '@wagmi/core';
 import { useRef, useState } from 'react';
 import { mainnet } from 'viem/chains';
-import { config, rejected, useWallet } from '../scripts/wallet';
+import { config, rejected, type useWallet } from '../scripts/wallet';
 import styles from '../styles/Wallet.module.scss';
 
-export default function Wallet() {
-  const { connection, connectors } = useWallet();
+export default function Wallet({ connection, connectors }: ReturnType<typeof useWallet>) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);

@@ -17,7 +17,6 @@
     "react": "18.3.1",
     "react-collapsed": "3.8.0",
     "react-dom": "18.3.1",
-    "use-debounce": "8.0.4",
     "viem": "2.58.14"
   },
   "devDependencies": {
