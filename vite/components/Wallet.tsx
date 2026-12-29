@@ -1,7 +1,8 @@
 import { connect, disconnect, switchChain, type Connector } from '@wagmi/core';
 import { useRef, useState } from 'react';
 import { mainnet } from 'viem/chains';
-import { config, rejected, type useWallet } from '../scripts/wallet';
+import { rejected } from '../scripts/mintStatus';
+import { config, type useWallet } from '../scripts/wallet';
 import styles from '../styles/Wallet.module.scss';
 
 export default function Wallet({ connection, connectors }: ReturnType<typeof useWallet>) {

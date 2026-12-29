@@ -41,13 +41,3 @@ export function useWallet() {
   const announced = connectors.filter(c => c.id !== 'injected');
   return { connection, connectors: !mounted ? [] : announced.length ? announced : connectors };
 }
-
-export function rejected(error: unknown): boolean {
-  const seen = new Set<unknown>();
-  while (error && typeof error === 'object' && !seen.has(error)) {
-    seen.add(error);
-    if ('code' in error && error.code === 4001) return true;
-    error = 'cause' in error ? error.cause : undefined;
-  }
-  return false;
-}

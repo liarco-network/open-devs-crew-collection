@@ -1,4 +1,5 @@
-import { useTokenContext, type Phase } from '../../scripts/TokenContext';
+import type { Phase } from '../../scripts/mintStatus';
+import { useTokenContext } from '../../scripts/TokenContext';
 import styles from './TransactionStatusComponent.module.scss';
 
 const messages: Record<Phase, string> = {

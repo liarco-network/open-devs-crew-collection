@@ -1,14 +1,13 @@
 import SafeAppsSDK from '@safe-global/safe-apps-sdk';
 import {
-  createClient, custom, encodeFunctionData, getAddress, isHash, parseAbi,
-  parseEventLogs, toHex, zeroAddress, type Hash,
+  createClient, custom, encodeFunctionData, getAddress, isHash, toHex, type Hash,
 } from 'viem';
 import { mainnet } from 'viem/chains';
 import { getTransactionReceipt } from 'viem/actions';
+import { confirmsMint } from './safeReceipt';
 import { collection } from './contract';
 
 const sdk = new SafeAppsSDK({ allowedDomains: [/^https:\/\/app\.safe\.global$/] });
-const transfers = parseAbi(['event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)']);
 
 // Only reads can time out and be retried. Never automatically repeat a proposal.
 async function read<T>(request: Promise<T>) {
@@ -83,9 +82,7 @@ export async function connectSafe(history: SafeHistory) {
     const receipt = await getTransactionReceipt(client, { hash });
     if (receipt.transactionHash.toLowerCase() !== hash.toLowerCase()) throw new Error('Unexpected receipt');
     if (receipt.status === 'reverted') return { phase: 'reverted', hash } as const;
-    const minted = parseEventLogs({ abi: transfers, logs: receipt.logs }).filter(log =>
-      getAddress(log.address) === collection.address && log.args.from === zeroAddress && getAddress(log.args.to) === address);
-    if (receipt.status !== 'success' || new Set(minted.map(log => log.args.tokenId)).size !== amount) {
+    if (!confirmsMint(receipt, address, amount)) {
       return { phase: 'unverified', hash } as const;
     }
     return { phase: 'success', hash } as const;
