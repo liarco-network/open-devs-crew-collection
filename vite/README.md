@@ -20,12 +20,14 @@ disabled installation scripts and committed lockfile. Check resolved sources,
 integrity, publication dates and optional peers when changing dependencies.
 Do not use npm to maintain the separate Hardhat dependency tree.
 
-For an isolated browser check, use Playwright for Python and a local Chromium
-binary. With preview running, execute `python tests/browser.py` from this directory.
-Set `CHROMIUM` if the executable is not at `/usr/bin/chromium`. The script uses
-fresh contexts, aborts external requests and injects synthetic providers.
-It writes full-page PNGs under `coverage/captures` or `CAPTURES`. No extension
-or personal profile is needed. These checks do not certify real wallets.
+After building, set `CHROMIUM` to a local Chrome or Chromium executable and run
+`npm run test:browser`. CI uses the runner's Chrome installation. The route tests
+start and stop Vite preview on loopback. Wallet tests serve the build and Safe
+parent through Playwright interception. Each test uses a fresh browser context,
+blocks external requests and injects synthetic providers. No extension, personal
+profile or real Safe is needed. These checks do not certify real wallets.
+Set `CAPTURES=coverage/captures` to save optional full-page PNGs.
+Run `npm test` for the deterministic receipt races and proposal checks.
 
 ## Static hosting
 
@@ -123,8 +125,3 @@ While the iframe stays open, switching Safes pauses tracking for the previous
 address. Returning to that Safe resumes the proposal with its original quantity.
 The app refreshes the network, signer permissions and threshold every six seconds. Check the Safe queue and history
 before trying again after a reload, account change or ambiguous result.
-
-After building, run `npm run test:browser` with `CHROMIUM` set to the path of a
-local Chrome or Chromium executable. CI uses the runner’s Chrome installation.
-The tests intercept the parent and app requests and use synthetic wallets.
-They run without a server or a real Safe.

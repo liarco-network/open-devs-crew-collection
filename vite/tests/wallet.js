@@ -1,10 +1,10 @@
 // Inject into a fresh isolated browser context before navigation. No external transport.
-function installWallet({ selectors, legacy = false }) {
+export function installWallet({ selectors, legacy = false }, target = window) {
   const account = '0x' + '1'.repeat(40);
   const hash = '0x' + 'a'.repeat(64);
   const replacementHash = '0x' + 'd'.repeat(64);
   const blockHash = '0x' + 'b'.repeat(64);
-  const state = window.mock = {
+  const state = target.mock = {
     block: 32, chain: '0x1', approved: false, outcome: 'pending', sent: [], errors: [],
     funds: '0xde0b6b3a7640000', supply: 427, price: '10000000000000000',
   };
@@ -84,9 +84,8 @@ function installWallet({ selectors, legacy = false }) {
           state.receiptQueries = (state.receiptQueries ?? 0) + 1;
           if (state.heldReceipts) {
             if (state.holdAfterLookup && !state.lookup) return null;
-            (state.heldHashes ??= []).push(params[0]);
             if (state.skipFirst && state.receiptQueries === 1) return null;
-            const result = await new Promise(resolve => state.heldReceipts.push(resolve));
+            const result = await new Promise(resolve => state.heldReceipts.push({ hash: params[0], resolve }));
             if (result === 'pending') return null;
             state.outcome = result;
           }
@@ -105,10 +104,10 @@ function installWallet({ selectors, legacy = false }) {
       throw new Error('Unsupported mock method ' + method);
     },
   };
-  window.ethereum = provider;
-  if (!legacy) window.addEventListener('eip6963:requestProvider', () => {
+  target.ethereum = provider;
+  if (!legacy) target.addEventListener('eip6963:requestProvider', () => {
     for (const [index, name] of ['MetaMask', 'Phantom', 'Coinbase Wallet'].entries()) {
-      window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: {
+      target.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: {
         info: { name, rdns: 'test.wallet' + index, uuid: '41efed74-4a97-45d2-b070-dfa012b49e0' + index,
           icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>' },
         provider,

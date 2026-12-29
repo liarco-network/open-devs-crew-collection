@@ -3,16 +3,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url)));
+const packages = Object.entries(lock.packages).filter(([path]) => path);
 
-test('only the Safe Apps SDK and its gateway types are allowed alongside injected wallets', () => {
-  for (const [key, item] of Object.entries(lock.packages)) {
-    if (!key) continue;
-    if (key.includes('@safe-global/')) {
-      assert.ok(['node_modules/@safe-global/safe-apps-sdk',
-        'node_modules/@safe-global/safe-apps-sdk/node_modules/@safe-global/safe-gateway-typescript-sdk'].includes(key));
-    }
-    assert.doesNotMatch(key, /walletconnect|rainbowkit|@reown|@coinbase|@metamask|@wagmi\/connectors/i);
-    assert.equal(new URL(item.resolved).origin, 'https://registry.npmjs.org');
-    assert.match(item.integrity, /^sha512-/);
+test('restrict Safe packages and exclude additional wallet connectors', () => {
+  const names = new Set(packages.map(([path, item]) => item.name ?? path.split('node_modules/').at(-1)));
+  assert.deepEqual([...names].filter(name => name.startsWith('@safe-global/')).sort(),
+    ['@safe-global/safe-apps-sdk', '@safe-global/safe-gateway-typescript-sdk']);
+  for (const name of names) {
+    assert.doesNotMatch(name, /walletconnect|rainbowkit|@reown|@coinbase|@metamask|@wagmi\/connectors/i);
+  }
+});
+
+test('pin npm registry sources with SHA-512 integrity', () => {
+  for (const [path, item] of packages) {
+    assert.equal(new URL(item.resolved).origin, 'https://registry.npmjs.org', path);
+    assert.match(item.integrity, /^sha512-/, path);
   }
 });
